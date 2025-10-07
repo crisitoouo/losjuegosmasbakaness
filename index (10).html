@@ -1,0 +1,265 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Los Juegos Más Bacanes - Iniciar Sesión</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #0d0d1f, #1a1a3b, #ff3366, #00e6cc);
+            background-size: 400%;
+            animation: gradient 15s ease infinite;
+        }
+        .neon-button {
+            transition: all 0.3s ease;
+            transform: scale(1);
+            box-shadow: 0 0 15px rgba(255, 51, 102, 0.7), 0 0 30px rgba(0, 230, 204, 0.5);
+        }
+        .neon-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(255, 51, 102, 0.9), 0 0 40px rgba(0, 230, 204, 0.7);
+        }
+        .neon-button:active {
+            animation: pulse 0.15s ease;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 15px rgba(255, 51, 102, 0.7); }
+            50% { transform: scale(0.97); box-shadow: 0 0 25px rgba(255, 51, 102, 1); }
+            100% { transform: scale(1); box-shadow: 0 0 15px rgba(255, 51, 102, 0.7); }
+        }
+        .input-field {
+            transition: all 0.3s ease;
+            border: 2px solid #4a4a6e;
+            background: #1a1a3b;
+            color: white;
+        }
+        .input-field:focus {
+            border-color: #ff3366;
+            box-shadow: 0 0 15px rgba(255, 51, 102, 0.5);
+        }
+        .input-field.invalid {
+            border-color: #ff5555;
+            box-shadow: 0 0 15px rgba(255, 85, 85, 0.5);
+        }
+        .fade-in-glow {
+            animation: fadeInGlow 0.6s ease-in;
+        }
+        @keyframes fadeInGlow {
+            from { opacity: 0; transform: scale(0.95); filter: brightness(1); }
+            to { opacity: 1; transform: scale(1); filter: brightness(1.1); }
+        }
+    </style>
+</head>
+<body class="font-inter text-white min-h-screen flex flex-col gradient-bg">
+    <div id="auth-screen" class="flex flex-col items-center justify-center flex-grow">
+        <h1 class="text-5xl md:text-6xl font-pacifico mb-8 drop-shadow-[0_0_15px_rgba(0,230,204,0.8)]">¡Los Juegos Más Bacanes!</h1>
+        <div id="login-form" class="bg-[#1a1a3b] bg-opacity-90 rounded-2xl shadow-2xl p-8 max-w-md w-full fade-in-glow">
+            <h2 class="text-3xl font-bold text-white mb-6 text-center">Iniciar Sesión</h2>
+            <div class="flex flex-col gap-4">
+                <input id="login-username" type="text" class="input-field p-3 rounded-lg text-lg placeholder-gray-400" placeholder="Nombre de usuario">
+                <input id="login-password" type="password" class="input-field p-3 rounded-lg text-lg placeholder-gray-400" placeholder="Contraseña">
+                <button id="login-button" class="neon-button bg-[#ff3366] text-white px-6 py-3 rounded-2xl font-bold text-lg">Ingresar</button>
+            </div>
+            <p id="login-error" class="mt-4 text-red-400 text-center font-medium"></p>
+            <p class="mt-4 text-gray-300 text-center">¿No tienes cuenta? <button id="switch-to-register" class="text-[#00e6cc] hover:underline">Crea una</button></p>
+        </div>
+        <div id="register-form" class="hidden bg-[#1a1a3b] bg-opacity-90 rounded-2xl shadow-2xl p-8 max-w-md w-full fade-in-glow">
+            <h2 class="text-3xl font-bold text-white mb-6 text-center">Crear Cuenta</h2>
+            <div class="flex flex-col gap-4">
+                <input id="register-username" type="text" class="input-field p-3 rounded-lg text-lg placeholder-gray-400" placeholder="Nombre de usuario">
+                <input id="register-password" type="password" class="input-field p-3 rounded-lg text-lg placeholder-gray-400" placeholder="Contraseña">
+                <button id="register-button" class="neon-button bg-[#ff3366] text-white px-6 py-3 rounded-2xl font-bold text-lg">Crear Cuenta</button>
+            </div>
+            <p id="register-error" class="mt-4 text-red-400 text-center font-medium"></p>
+            <p class="mt-4 text-gray-300 text-center">¿Ya tienes cuenta? <button id="switch-to-login" class="text-[#00e6cc] hover:underline">Inicia sesión</button></p>
+        </div>
+    </div>
+
+    <footer class="bg-[#0d0d1f] text-white text-center py-6">
+        <p class="text-lg">&copy; 2025 Los Juegos Más Bacanes. Todos los derechos reservados.</p>
+    </footer>
+
+    <script>
+        if (window.location.protocol === 'file:') {
+            document.getElementById('login-error').textContent = 'Error: No se puede ejecutar en file://. Usa un servidor local. Ejecuta `python -m http.server 8000` en la carpeta "juegos" y accede a http://localhost:8000/index.html. Verifica que index.html, home.html, mode.html, hangman.html, memory.html, snake.html, y tetris.html estén en la carpeta.';
+            console.warn('Running on file:// protocol. Use a local server (e.g., python -m http.server 8000).');
+        }
+
+        function getUsers() {
+            try {
+                const users = localStorage.getItem('users');
+                if (!users) {
+                    localStorage.setItem('users', JSON.stringify([]));
+                    return [];
+                }
+                return JSON.parse(users);
+            } catch (e) {
+                console.error('Error accessing users in localStorage:', e);
+                document.getElementById('register-error').textContent = 'Error al acceder al almacenamiento local. Verifica los permisos del navegador (F12 > Application > Local Storage).';
+                return [];
+            }
+        }
+
+        function saveUsers(users) {
+            try {
+                localStorage.setItem('users', JSON.stringify(users));
+                console.log('Users saved:', users);
+            } catch (e) {
+                console.error('Error saving users to localStorage:', e);
+                document.getElementById('register-error').textContent = 'Error al guardar el usuario en el almacenamiento local. Verifica los permisos del navegador.';
+            }
+        }
+
+        document.getElementById('switch-to-register').addEventListener('click', () => {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.remove('hidden');
+            document.getElementById('login-error').textContent = '';
+            document.getElementById('login-username').classList.remove('invalid');
+            document.getElementById('login-password').classList.remove('invalid');
+        });
+
+        document.getElementById('switch-to-login').addEventListener('click', () => {
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-error').textContent = '';
+            document.getElementById('register-username').classList.remove('invalid');
+            document.getElementById('register-password').classList.remove('invalid');
+        });
+
+        document.getElementById('register-button').addEventListener('click', () => {
+            const username = document.getElementById('register-username').value.trim();
+            const password = document.getElementById('register-password').value.trim();
+            const error = document.getElementById('register-error');
+            document.getElementById('register-username').classList.remove('invalid');
+            document.getElementById('register-password').classList.remove('invalid');
+
+            if (username === '' || password === '') {
+                error.textContent = 'Todos los campos son obligatorios.';
+                if (username === '') document.getElementById('register-username').classList.add('invalid');
+                if (password === '') document.getElementById('register-password').classList.add('invalid');
+                return;
+            }
+
+            let users = getUsers();
+            if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                error.textContent = 'El usuario ya existe. Elige otro nombre de usuario.';
+                document.getElementById('register-username').classList.add('invalid');
+                return;
+            }
+
+            users.push({ username, password });
+            saveUsers(users);
+            error.textContent = 'Cuenta creada con éxito. Inicia sesión ahora.';
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-username').value = '';
+            document.getElementById('register-password').value = '';
+            console.log(`Registered user: ${username}`);
+        });
+
+        document.getElementById('login-button').addEventListener('click', () => {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            const error = document.getElementById('login-error');
+            document.getElementById('login-username').classList.remove('invalid');
+            document.getElementById('login-password').classList.remove('invalid');
+
+            console.log(`Login attempt for username: ${username}`);
+
+            if (username === '' || password === '') {
+                error.textContent = 'Todos los campos son obligatorios.';
+                if (username === '') document.getElementById('login-username').classList.add('invalid');
+                if (password === '') document.getElementById('login-password').classList.add('invalid');
+                return;
+            }
+
+            const users = getUsers();
+            const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+
+            if (!user) {
+                error.textContent = 'Usuario o contraseña incorrectos. Verifica tus credenciales.';
+                document.getElementById('login-username').classList.add('invalid');
+                document.getElementById('login-password').classList.add('invalid');
+                console.warn(`Login failed for username: ${username}`);
+                return;
+            }
+
+            try {
+                localStorage.setItem('currentUser', username);
+                document.getElementById('login-username').value = '';
+                document.getElementById('login-password').value = '';
+                error.textContent = '';
+                console.log('Attempting to navigate to home.html');
+                fetch('home.html', { method: 'HEAD' })
+                    .then(response => {
+                        if (response.ok) {
+                            console.log(`Successfully verified home.html, redirecting for user: ${username}`);
+                            window.location.href = 'home.html';
+                        } else {
+                            throw new Error('home.html not found');
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Navigation error:', err);
+                        error.textContent = 'Error: No se encontró home.html. Verifica que el archivo home.html esté en la carpeta "juegos" y que estás usando un servidor local (http://localhost:8000).';
+                    });
+            } catch (e) {
+                console.error('Error during login:', e);
+                error.textContent = 'Error al iniciar sesión. Usa un servidor local (http://localhost:8000) y verifica que todos los archivos (index.html, home.html, etc.) estén en la carpeta "juegos".';
+            }
+        });
+
+        document.getElementById('login-password').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('login-button').click();
+            }
+        });
+    </script>
+</body>
+</html>
